@@ -48,7 +48,7 @@ return [
     'coupon_apply_full' => 'Normal (full amount)',
     'coupon_apply_months' => 'By number of months',
     'coupon_apply_months_count' => 'Months covered',
-    'coupon_apply_months_help' => 'Example: 3 means the discount is calculated on three months of the subscription only.',
+    'coupon_apply_months_help' => 'Example: 3 = discount on three months. With a monthly plan those months are billed upfront and the subscription is extended for the same window so remaining discount months are not lost.',
     'coupon_months_suffix' => 'months',
     'coupon_max_discount' => 'Maximum discount cap',
     'coupon_max_discount_help' => 'Optional. Maximum discount in SAR even if the percentage or value would exceed it.',

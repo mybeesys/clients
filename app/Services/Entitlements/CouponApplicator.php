@@ -68,8 +68,66 @@ class CouponApplicator
     }
 
     /**
+     * How many subscription months the coupon discount covers.
+     *
+     * @param  array{period?: string, yearly_months_charged?: int}  $context
+     */
+    public function coveredMonths(Coupon $coupon, array $context = []): int
+    {
+        $mode = (string) ($coupon->apply_mode ?: 'full');
+
+        if ($mode !== 'months') {
+            return 0;
+        }
+
+        $months = max(1, (int) ($coupon->apply_months ?: 1));
+        $period = ($context['period'] ?? 'Month') === 'Year' ? 'Year' : 'Month';
+        $yearlyMonths = max(1, (int) ($context['yearly_months_charged'] ?? 10));
+
+        if ($period === 'Year') {
+            return min($months, $yearlyMonths);
+        }
+
+        // Monthly checkout: keep the full coupon window (do not discard leftover months).
+        return $months;
+    }
+
+    /**
+     * How many months this checkout should bill / grant when the coupon is applied.
+     *
+     * Monthly + months-coupon → prepaid for covered months so remaining months are not lost.
+     * Yearly stays a normal yearly invoice (discount still limited to covered months).
+     *
+     * @param  array{period?: string, yearly_months_charged?: int}  $context
+     */
+    public function billedMonths(Coupon $coupon, array $context = []): int
+    {
+        $period = ($context['period'] ?? 'Month') === 'Year' ? 'Year' : 'Month';
+        $yearlyMonths = max(1, (int) ($context['yearly_months_charged'] ?? 10));
+
+        if ($period === 'Year') {
+            return $yearlyMonths;
+        }
+
+        $covered = $this->coveredMonths($coupon, $context);
+
+        return $covered > 0 ? $covered : 1;
+    }
+
+    /**
      * @param  array{period?: string, monthly_subtotal?: float, yearly_months_charged?: int}  $context
-     * @return array{ok: bool, message?: string, code?: string, type?: string, value?: float, discount?: float, label?: string}
+     * @return array{
+     *     ok: bool,
+     *     message?: string,
+     *     code?: string,
+     *     type?: string,
+     *     value?: float,
+     *     discount?: float,
+     *     label?: string,
+     *     covered_months?: int,
+     *     billed_months?: int,
+     *     period_subtotal?: float
+     * }
      */
     public function preview(?string $code, float $amount, array $context = []): array
     {
@@ -91,7 +149,23 @@ class CouponApplicator
             ];
         }
 
-        $discount = $this->discountAmount($coupon, $amount, $context);
+        $period = ($context['period'] ?? 'Month') === 'Year' ? 'Year' : 'Month';
+        $coveredMonths = $this->coveredMonths($coupon, $context);
+        $billedMonths = $this->billedMonths($coupon, $context);
+        $monthly = (float) ($context['monthly_subtotal'] ?? 0);
+
+        if ($monthly <= 0) {
+            $yearlyMonths = max(1, (int) ($context['yearly_months_charged'] ?? 10));
+            $monthly = $period === 'Year' && $yearlyMonths > 0
+                ? max(0, $amount) / $yearlyMonths
+                : max(0, $amount);
+        }
+
+        $effectiveAmount = $period === 'Month'
+            ? round($monthly * max(1, $billedMonths), 2)
+            : max(0, $amount);
+
+        $discount = $this->discountAmount($coupon, $effectiveAmount, $context);
 
         return [
             'ok' => true,
@@ -100,7 +174,12 @@ class CouponApplicator
             'value' => (float) $coupon->value,
             'discount' => $discount,
             'label' => $this->label($coupon),
-            'message' => __('main.wizard.coupon_applied'),
+            'message' => $period === 'Month' && $billedMonths > 1
+                ? __('main.wizard.coupon_applied_prepaid_months', ['months' => $billedMonths])
+                : __('main.wizard.coupon_applied'),
+            'covered_months' => $coveredMonths,
+            'billed_months' => $billedMonths,
+            'period_subtotal' => $effectiveAmount,
         ];
     }
 
@@ -142,28 +221,21 @@ class CouponApplicator
             return $amount;
         }
 
-        $months = max(1, (int) ($coupon->apply_months ?: 1));
+        $months = $this->coveredMonths($coupon, $context);
         $monthly = (float) ($context['monthly_subtotal'] ?? 0);
         $period = ($context['period'] ?? 'Month') === 'Year' ? 'Year' : 'Month';
         $yearlyMonths = max(1, (int) ($context['yearly_months_charged'] ?? 10));
 
         if ($monthly <= 0) {
-            // Fallback when monthly is unknown: treat amount as the period total.
             if ($period === 'Year') {
                 $monthly = $amount / $yearlyMonths;
             } else {
-                $monthly = $amount;
+                // Amount may already be prepaid for covered months.
+                $monthly = $months > 0 ? $amount / $months : $amount;
             }
         }
 
-        if ($period === 'Year') {
-            $months = min($months, $yearlyMonths);
-        } else {
-            // A monthly checkout invoice covers one month only.
-            $months = min($months, 1);
-        }
-
-        return min($amount, round($monthly * $months, 2));
+        return min($amount, round($monthly * max(1, $months), 2));
     }
 
     public function label(Coupon $coupon): string

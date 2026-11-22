@@ -22,6 +22,7 @@
             coupon_message: '',
             coupon_ok: false,
             coupon_loading: false,
+            coupon_billed_months: 1,
             allowEmpty: false,
             init() {
                 this.hydrateSavedPlan();
@@ -442,8 +443,14 @@
                 this.visibleQuotas.forEach(pushQuotaExtra);
                 return items;
             },
+            billedMonths() {
+                if (this.period === 'Year') {
+                    return this.yearlyMonthsCharged();
+                }
+                return Math.max(1, Number(this.coupon_billed_months || 1));
+            },
             get lineItems() {
-                const months = this.period === 'Year' ? this.yearlyMonthsCharged() : 1;
+                const months = this.billedMonths();
                 return this.baseLineItems.map(line => {
                     const monthly = Number(line.total || 0);
                     const qty = Number(line.quantity || 1);
@@ -451,10 +458,10 @@
                     let meta = `/ ${this.labels.per_month}`;
                     // Quota extras: always show unit × qty so each device/branch is billed clearly.
                     if (line.type === 'quota' && qty >= 1) {
-                        meta = this.period === 'Year'
+                        meta = months > 1
                             ? `${this.format(unit)} × ${qty} × ${months}`
                             : `${this.format(unit)} × ${qty}`;
-                    } else if (this.period === 'Year') {
+                    } else if (months > 1) {
                         meta = `${this.format(monthly)} × ${months}`;
                     }
                     return {
@@ -468,10 +475,7 @@
                 return this.baseLineItems.reduce((sum, line) => sum + Number(line.total || 0), 0);
             },
             get periodSubtotal() {
-                if (this.period === 'Year') {
-                    return this.monthlyTotal * this.yearlyMonthsCharged();
-                }
-                return this.monthlyTotal;
+                return this.monthlyTotal * this.billedMonths();
             },
             vatRate() {
                 return Number(this.catalog.vat_rate ?? 0.15);
@@ -501,12 +505,17 @@
                         this.coupon_discount = Number(result.discount || 0);
                         this.coupon_label = result.label || this.coupon_code;
                         this.coupon_message = result.message || '';
+                        this.coupon_billed_months = Math.max(
+                            1,
+                            Number(result.billed_months || (this.period === 'Year' ? this.yearlyMonthsCharged() : 1))
+                        );
                         this.coupon_ok = true;
                     } else {
                         this.coupon_code = '';
                         this.coupon_discount = 0;
                         this.coupon_label = '';
                         this.coupon_message = result?.message || '';
+                        this.coupon_billed_months = 1;
                         this.coupon_ok = false;
                     }
                     this.syncToWire();
@@ -515,6 +524,7 @@
                     this.coupon_discount = 0;
                     this.coupon_label = '';
                     this.coupon_message = '';
+                    this.coupon_billed_months = 1;
                     this.coupon_ok = false;
                     this.syncToWire();
                 } finally {
@@ -524,6 +534,7 @@
             async refreshCouponDiscount() {
                 if (!this.coupon_code) {
                     this.coupon_discount = 0;
+                    this.coupon_billed_months = 1;
                     return;
                 }
                 try {
@@ -535,6 +546,11 @@
                     if (result?.ok) {
                         this.coupon_discount = Number(result.discount || 0);
                         this.coupon_label = result.label || this.coupon_code;
+                        this.coupon_message = result.message || '';
+                        this.coupon_billed_months = Math.max(
+                            1,
+                            Number(result.billed_months || (this.period === 'Year' ? this.yearlyMonthsCharged() : 1))
+                        );
                         this.coupon_ok = true;
                     } else {
                         this.clearCoupon(false);
@@ -549,6 +565,7 @@
                 this.coupon_discount = 0;
                 this.coupon_label = '';
                 this.coupon_message = '';
+                this.coupon_billed_months = 1;
                 this.coupon_ok = false;
                 if (clearInput) this.coupon_input = '';
                 this.syncToWire();

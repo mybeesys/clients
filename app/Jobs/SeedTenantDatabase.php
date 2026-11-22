@@ -39,6 +39,7 @@ class SeedTenantDatabase implements ShouldQueue
         try {
             $this->tenant->run(function () use ($ownerUser) {
                 $this->insertDefaultEstablishment();
+                $this->insertDefaultPosDevice();
                 $this->insertPermissions();
                 $this->insertOwnerEmployee($ownerUser);
                 $this->insertCountries();
@@ -145,6 +146,79 @@ class SeedTenantDatabase implements ShouldQueue
                 'is_main' => false,
             ]);
         }
+    }
+
+    /**
+     * First-time default cashier terminal on the operational branch (child of main).
+     * Leaves token null so the POS app can pair normally.
+     */
+    private function insertDefaultPosDevice(): void
+    {
+        if (! Schema::hasTable('est_pos')) {
+            \Log::warning('Skipped default POS seed: est_pos table is missing.', [
+                'tenant' => $this->tenant->getTenantKey(),
+            ]);
+
+            return;
+        }
+
+        $establishmentId = DB::table('est_establishments')
+            ->whereNotNull('parent_id')
+            ->orderBy('id')
+            ->value('id');
+
+        if (! $establishmentId) {
+            \Log::warning('Skipped default POS seed: default branch not found.', [
+                'tenant' => $this->tenant->getTenantKey(),
+            ]);
+
+            return;
+        }
+
+        $now = now();
+        $payload = [
+            'type' => 'cashier',
+            'ref' => 'POS1',
+            'updated_at' => $now,
+        ];
+
+        $activeQuery = DB::table('est_pos')
+            ->where('name', 'pos1')
+            ->where('establishment_id', $establishmentId);
+
+        if (Schema::hasColumn('est_pos', 'deleted_at')) {
+            $activeQuery->whereNull('deleted_at');
+        }
+
+        $existingId = $activeQuery->value('id');
+
+        if ($existingId) {
+            DB::table('est_pos')->where('id', $existingId)->update($payload);
+
+            return;
+        }
+
+        if (Schema::hasColumn('est_pos', 'deleted_at')) {
+            $trashedId = DB::table('est_pos')
+                ->where('name', 'pos1')
+                ->where('establishment_id', $establishmentId)
+                ->whereNotNull('deleted_at')
+                ->value('id');
+
+            if ($trashedId) {
+                DB::table('est_pos')->where('id', $trashedId)->update($payload + [
+                    'deleted_at' => null,
+                ]);
+
+                return;
+            }
+        }
+
+        DB::table('est_pos')->insert($payload + [
+            'name' => 'pos1',
+            'establishment_id' => $establishmentId,
+            'created_at' => $now,
+        ]);
     }
 
     private function insertNotificationsSettings()

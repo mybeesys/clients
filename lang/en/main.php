@@ -112,6 +112,7 @@ return [
         'coupon_required' => 'Enter a coupon code.',
         'coupon_invalid' => 'This coupon is invalid or expired.',
         'coupon_applied' => 'Coupon applied successfully.',
+        'coupon_applied_prepaid_months' => 'Coupon applied: the invoice covers :months months upfront so remaining discount months are kept, and the subscription is extended for the same window.',
         'coupon_discount_percent' => 'Coupon :code (:value% off)',
         'coupon_discount_amount' => 'Coupon :code (:value SAR off)',
         'coupon_discount_percent_months' => 'Coupon :code (:value% off for :months months)',

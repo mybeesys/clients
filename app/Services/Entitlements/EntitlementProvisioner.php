@@ -41,12 +41,15 @@ class EntitlementProvisioner
             ? Carbon::parse($input['started_at'])
             : now();
 
+        $billedMonths = max(1, (int) ($quote['billed_months'] ?? 1));
+
         $expiredAt = isset($input['expired_at'])
             ? Carbon::parse($input['expired_at'])
             : (
                 $quote['period'] === 'Year'
                     ? $startedAt->copy()->addYear()
-                    : $startedAt->copy()->addMonth()
+                    // Monthly prepaid via months-coupon: grant the full billed window.
+                    : $startedAt->copy()->addMonths($billedMonths)
             );
 
         $this->suppressActiveSubscriptions($company);
@@ -85,6 +88,8 @@ class EntitlementProvisioner
                 'line_items' => $quote['line_items'],
                 'meta' => [
                     'yearly_months_charged' => $quote['yearly_months_charged'],
+                    'billed_months' => $quote['billed_months'] ?? ($quote['period'] === 'Year' ? $quote['yearly_months_charged'] : 1),
+                    'coupon_covered_months' => $quote['coupon_covered_months'] ?? 0,
                     'period_subtotal' => $quote['period_subtotal'],
                     'discount' => $quote['discount'],
                     'coupon_code' => $quote['coupon_code'],
@@ -127,8 +132,7 @@ class EntitlementProvisioner
         }
 
         $period = ($overrides['period'] ?? $entitlement->period) === 'Year' ? 'Year' : 'Month';
-
-        return $this->provision($company, [
+        $input = [
             'period' => $period,
             'modules' => $entitlement->modules ?? [],
             'employees' => (int) $entitlement->employees_quota,
@@ -138,10 +142,15 @@ class EntitlementProvisioner
             'waiter_seats' => (int) ($entitlement->waiter_seats_quota ?? 0),
             'kitchen_devices' => (int) ($entitlement->kitchen_devices_quota ?? 0),
             'coupon_code' => $overrides['coupon_code'] ?? null,
+        ];
+        $quote = $this->pricer->quote($input);
+        $billedMonths = max(1, (int) ($quote['billed_months'] ?? 1));
+
+        return $this->provision($company, $input + [
             'started_at' => now(),
             'expired_at' => $period === 'Year'
                 ? $baseExpiry->copy()->addYear()
-                : $baseExpiry->copy()->addMonth(),
+                : $baseExpiry->copy()->addMonths($billedMonths),
         ]);
     }
 

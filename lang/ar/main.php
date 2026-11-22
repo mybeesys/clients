@@ -112,6 +112,7 @@ return [
         'coupon_required' => 'أدخل كود الكوبون.',
         'coupon_invalid' => 'كود الكوبون غير صالح أو منتهي.',
         'coupon_applied' => 'تم تطبيق الكوبون بنجاح.',
+        'coupon_applied_prepaid_months' => 'تم تطبيق الكوبون: الفاتورة تشمل :months أشهر مقدماً حتى لا يضيع باقي الخصم، ويُمدَّد الاشتراك بنفس المدة.',
         'coupon_discount_percent' => 'خصم كوبون :code (:value%)',
         'coupon_discount_amount' => 'خصم كوبون :code (:value ر.س)',
         'coupon_discount_percent_months' => 'خصم كوبون :code (:value% على :months أشهر)',

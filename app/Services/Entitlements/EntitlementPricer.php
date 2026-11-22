@@ -171,13 +171,12 @@ class EntitlementPricer
         }
 
         $yearlyMonths = $this->catalog->yearlyMonthsCharged();
-        $periodSubtotal = $period === 'Year'
-            ? round($monthly * $yearlyMonths, 2)
-            : round($monthly, 2);
-
         $couponCode = isset($input['coupon_code']) ? strtoupper(trim((string) $input['coupon_code'])) : null;
         $couponId = null;
         $discount = 0.0;
+        $coveredMonths = 0;
+        $billedMonths = $period === 'Year' ? $yearlyMonths : 1;
+        $coupon = null;
 
         if (filled($couponCode)) {
             $couponContext = [
@@ -186,9 +185,25 @@ class EntitlementPricer
                 'yearly_months_charged' => $yearlyMonths,
             ];
             $coupon = $this->coupons->requireValid($couponCode, $couponContext);
-            $discount = $this->coupons->discountAmount($coupon, $periodSubtotal, $couponContext);
+            $coveredMonths = $this->coupons->coveredMonths($coupon, $couponContext);
+            $billedMonths = $this->coupons->billedMonths($coupon, $couponContext);
             $couponId = $coupon->id;
             $couponCode = $coupon->code;
+        } else {
+            $couponCode = null;
+        }
+
+        // Monthly + months-coupon: bill the full coupon window upfront so leftover months are not discarded.
+        $periodSubtotal = $period === 'Year'
+            ? round($monthly * $yearlyMonths, 2)
+            : round($monthly * max(1, $billedMonths), 2);
+
+        if ($coupon) {
+            $discount = $this->coupons->discountAmount($coupon, $periodSubtotal, [
+                'period' => $period,
+                'monthly_subtotal' => round($monthly, 2),
+                'yearly_months_charged' => $yearlyMonths,
+            ]);
 
             $lineItems[] = [
                 'key' => 'coupon_discount',
@@ -198,8 +213,6 @@ class EntitlementPricer
                 'total' => -$discount,
                 'type' => 'discount',
             ];
-        } else {
-            $couponCode = null;
         }
 
         $net = round(max(0, $periodSubtotal - $discount), 2);
@@ -226,6 +239,8 @@ class EntitlementPricer
             'period_total_ex_vat' => $net,
             'period_total' => $periodTotal,
             'yearly_months_charged' => $yearlyMonths,
+            'billed_months' => max(1, (int) $billedMonths),
+            'coupon_covered_months' => max(0, (int) $coveredMonths),
             'coupon_code' => $couponCode,
             'coupon_id' => $couponId,
             'line_items' => $lineItems,
