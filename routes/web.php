@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountRecoveryController;
 use App\Http\Controllers\CentralLoginController;
 use App\Http\Controllers\CompanyPortalController;
 use App\Http\Controllers\ConfirmRegistrationEmailController;
@@ -34,6 +35,27 @@ Route::middleware(LocalizationMiddleware::class)->group(function () {
     Route::post('/login', [CentralLoginController::class, 'store'])
         ->middleware('guest')
         ->name('login.store');
+
+    Route::get('/login/company-code', [AccountRecoveryController::class, 'showCompanyCode'])
+        ->middleware('guest')
+        ->name('login.company-code');
+    Route::post('/login/company-code', [AccountRecoveryController::class, 'sendCompanyCode'])
+        ->middleware('guest')
+        ->name('login.company-code.send');
+
+    Route::get('/login/forgot-password', [AccountRecoveryController::class, 'showForgotPassword'])
+        ->middleware('guest')
+        ->name('login.forgot-password');
+    Route::post('/login/forgot-password', [AccountRecoveryController::class, 'sendForgotPassword'])
+        ->middleware('guest')
+        ->name('login.forgot-password.send');
+
+    Route::get('/login/reset-password/{token}', [AccountRecoveryController::class, 'showResetPassword'])
+        ->where('token', '[A-Za-z0-9]{64}')
+        ->name('login.reset-password');
+    Route::post('/login/reset-password/{token}', [AccountRecoveryController::class, 'resetPassword'])
+        ->where('token', '[A-Za-z0-9]{64}')
+        ->name('login.reset-password.store');
 
     Route::get('/enter-company', [CompanyPortalController::class, 'choose'])
         ->name('company-portal.choose');
