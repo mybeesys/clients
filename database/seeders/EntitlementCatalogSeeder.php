@@ -64,6 +64,7 @@ class EntitlementCatalogSeeder extends Seeder
                         'grants' => $module['grants'] ?? [],
                         'includes' => $module['includes'] ?? [],
                         'inline_quota' => $module['inline_quota'] ?? null,
+                        'builder_hidden' => (bool) ($module['builder_hidden'] ?? false),
                     ],
             ]);
             if ($product->included === null) {

@@ -335,11 +335,12 @@ return [
             'group' => 'growth',
             'name_en' => 'Advanced reports',
             'name_ar' => 'التقارير المتقدمة',
-            'description_en' => 'Operational reports for the modules you buy. Bundled automatically with data packages.',
-            'description_ar' => 'التقارير التشغيلية للوحدات التي تشتريها. تُضاف تلقائياً مع باقات البيانات.',
-            'price_month' => 99,
+            'description_en' => 'Included free with data packages. Not sold separately and never billed as its own line.',
+            'description_ar' => 'مشمولة مجاناً مع باقات البيانات. لا تُباع منفصلة ولا تُفوتر كبند مستقل.',
+            // Free bundled entitlement — never billed on the plan invoice.
+            'price_month' => 0,
             'icon' => 'chart',
-            // Sold via packages / auto-bundled — not shown as a standalone builder card.
+            // Auto-bundled — not shown as a standalone builder card.
             'builder_hidden' => true,
             'requires' => [],
             'requires_any' => [

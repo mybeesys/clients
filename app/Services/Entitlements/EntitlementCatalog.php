@@ -269,6 +269,13 @@ class EntitlementCatalog
             })->values()->all(),
             'modules' => $this->modules()->map(function (array $module, $mapKey) use ($localeIsAr) {
                 $key = $module['key'] ?? $mapKey;
+                $builderHidden = (bool) ($module['builder_hidden']
+                    ?? $module['meta']['builder_hidden']
+                    ?? config("entitlements.modules.{$key}.builder_hidden", false));
+                // Hidden/bundled modules (e.g. reports) stay in entitlements but never bill on the plan invoice.
+                $priceMonth = $builderHidden
+                    ? 0.0
+                    : (float) ($module['price_month'] ?? config("entitlements.modules.{$key}.price_month", 0));
 
                 return [
                     'key' => $key,
@@ -277,7 +284,7 @@ class EntitlementCatalog
                     'description' => $localeIsAr
                         ? ($module['description_ar'] ?? $module['description_en'] ?? null)
                         : ($module['description_en'] ?? $module['description_ar'] ?? null),
-                    'price_month' => (float) ($module['price_month'] ?? 0),
+                    'price_month' => $priceMonth,
                     'requires' => array_values($module['requires'] ?? []),
                     'requires_any' => $this->moduleRequiresAny((string) $key),
                     'grants' => array_values($module['grants'] ?? $module['meta']['grants'] ?? []),
@@ -287,7 +294,7 @@ class EntitlementCatalog
                     'locked' => false,
                     'always_included' => false,
                     'depends_on_platform' => false,
-                    'builder_hidden' => (bool) ($module['builder_hidden'] ?? $module['meta']['builder_hidden'] ?? config("entitlements.modules.{$key}.builder_hidden", false)),
+                    'builder_hidden' => $builderHidden,
                     'inline_quota' => $this->resolveInlineQuotaKey((string) $key, $module),
                 ];
             })->values()->all(),

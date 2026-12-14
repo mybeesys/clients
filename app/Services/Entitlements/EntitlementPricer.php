@@ -105,7 +105,17 @@ class EntitlementPricer
 
         foreach ($modules as $key) {
             $module = $this->catalog->module($key);
-            $price = (float) ($module['price_month'] ?? 0);
+            $builderHidden = (bool) ($module['builder_hidden']
+                ?? $module['meta']['builder_hidden']
+                ?? config("entitlements.modules.{$key}.builder_hidden", false));
+            // Keep bundled modules in entitlements, but never bill them as invoice lines.
+            if ($builderHidden || $key === 'platform') {
+                continue;
+            }
+            $price = (float) ($module['price_month'] ?? config("entitlements.modules.{$key}.price_month", 0));
+            if ($price <= 0) {
+                continue;
+            }
             $lineItems[] = [
                 'key' => $key,
                 'label' => $localeIsAr ? ($module['name_ar'] ?? $module['name_en']) : ($module['name_en'] ?? $module['name_ar']),

@@ -410,9 +410,10 @@
             },
             get baseLineItems() {
                 const items = [];
-                // Foundation (products / employees / branches) is free — never billed.
+                // Foundation + bundled/hidden modules (e.g. reports) are granted but never billed.
                 (this.catalog.modules || []).forEach(mod => {
-                    if (mod.key === 'platform' || mod.locked) return;
+                    if (mod.key === 'platform' || mod.locked || mod.builder_hidden) return;
+                    if (Number(mod.price_month || 0) <= 0) return;
                     if (this.modules.includes(mod.key)) {
                         items.push({ key: mod.key, label: mod.name, total: mod.price_month, type: 'module' });
                     }
