@@ -121,6 +121,77 @@ class AdminPanelProvider extends PanelProvider
                 scopes: [
                     Registration::class,
                 ],
+            )
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn (): string => <<<'HTML'
+                    <script>
+                        document.documentElement.classList.remove('dark');
+                        document.documentElement.style.colorScheme = 'light';
+                    </script>
+                HTML,
+                scopes: [
+                    Registration::class,
+                ],
+            )
+            ->renderHook(
+                PanelsRenderHook::SCRIPTS_AFTER,
+                fn (): string => <<<'HTML'
+                    <script>
+                        (function () {
+                            if (window.__mybeeRegisterLight) {
+                                return;
+                            }
+
+                            window.__mybeeRegisterLight = true;
+
+                            var root = document.documentElement;
+
+                            var sync = function () {
+                                var lock = document.querySelector('[data-mybee-light-only]');
+
+                                if (lock) {
+                                    root.classList.remove('dark');
+                                    root.style.colorScheme = 'light';
+
+                                    if (window.Alpine && typeof window.Alpine.store === 'function') {
+                                        try {
+                                            if (window.Alpine.store('theme') !== 'light') {
+                                                window.Alpine.store('theme', 'light');
+                                            }
+                                        } catch (e) {}
+                                    }
+
+                                    return;
+                                }
+
+                                var saved = localStorage.getItem('theme') || 'system';
+                                var dark = saved === 'dark' || (saved === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+                                root.classList.toggle('dark', dark);
+                                root.style.colorScheme = dark ? 'dark' : '';
+
+                                if (window.Alpine && typeof window.Alpine.store === 'function') {
+                                    try {
+                                        var next = dark ? 'dark' : 'light';
+
+                                        if (window.Alpine.store('theme') !== next) {
+                                            window.Alpine.store('theme', next);
+                                        }
+                                    } catch (e) {}
+                                }
+                            };
+
+                            sync();
+                            document.addEventListener('alpine:initialized', sync);
+                            document.addEventListener('livewire:navigated', sync);
+                            new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['class'] });
+                        })();
+                    </script>
+                HTML,
+                scopes: [
+                    Registration::class,
+                ],
             );
     }
 }
