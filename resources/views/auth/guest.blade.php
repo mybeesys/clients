@@ -30,9 +30,10 @@
         <div class="login-auth-card">
             <div class="row g-0 align-items-stretch">
                 <div class="col-12 col-lg-6 login-auth-panel login-auth-panel--brand">
-                    <a href="{{ url('/') }}" class="login-auth-logo text-decoration-none d-inline-block mb-2" aria-label="My Bee">
+                    <a href="{{ url('/') }}" class="login-auth-logo text-decoration-none d-inline-block" aria-label="My Bee">
                         <img src="{{ asset('images/brand/mybee-lockup.png') }}" alt="My Bee" />
                     </a>
+                    @include('auth.partials.product-switch')
                     <span class="login-auth-tenant">@yield('hero_kicker', __('main.wizard.register_tagline'))</span>
                     <h1 class="login-auth-title">@yield('hero_title', __('main.company_portal.login_hero_title'))</h1>
                     <p class="login-auth-sub">@yield('hero_subtitle', __('main.company_portal.login_hero_subtitle'))</p>

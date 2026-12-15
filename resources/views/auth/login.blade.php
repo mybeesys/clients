@@ -11,7 +11,17 @@
         @csrf
 
         <div class="fv-row mb-6">
-            <label for="company_code" class="form-label fw-semibold fs-7 mb-1">{{ __('main.company_portal.company_code') }}</label>
+            <div class="login-auth-label-row">
+                <label for="company_code" class="form-label fw-semibold fs-7">{{ __('main.company_portal.company_code') }}</label>
+                <a href="{{ route('login.company-code') }}" class="login-auth-field-link">
+                    <span>{{ __('main.company_portal.forgot_company_code') }}</span>
+                    <svg class="login-auth-field-link__icon" viewBox="0 0 16 16" aria-hidden="true">
+                        <circle cx="8" cy="8" r="6.15" fill="none" stroke="currentColor" stroke-width="1.35"/>
+                        <path d="M8 11.15h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                        <path d="M6.55 6.2a1.45 1.45 0 1 1 2.2 1.24c-.42.26-.7.6-.7 1.12V9" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+                    </svg>
+                </a>
+            </div>
             <input type="text" name="company_code" id="company_code" value="{{ old('company_code') }}"
                 inputmode="numeric"
                 pattern="[0-9]{6}"
@@ -22,9 +32,6 @@
             @error('company_code')
                 <div class="invalid-feedback d-block">{{ $message }}</div>
             @enderror
-            <a href="{{ route('login.company-code') }}" class="login-auth-field-link d-inline-flex mt-2">
-                {{ __('main.company_portal.forgot_company_code') }}
-            </a>
         </div>
 
         <div class="fv-row mb-6">
@@ -38,13 +45,8 @@
             @enderror
         </div>
 
-        <div class="fv-row mb-2">
-            <div class="login-auth-label-row">
-                <label for="password" class="form-label fw-semibold fs-7">{{ __('main.company_portal.password') }}</label>
-                <a href="{{ route('login.forgot-password') }}" class="login-auth-field-link">
-                    {{ __('main.company_portal.forgot_password') }}
-                </a>
-            </div>
+        <div class="fv-row">
+            <label for="password" class="form-label fw-semibold fs-7 mb-1">{{ __('main.company_portal.password') }}</label>
             <div class="login-password-field position-relative">
                 <input type="password" name="password" id="password" autocomplete="current-password" required
                     placeholder="{{ __('main.company_portal.password') }}"
@@ -72,6 +74,9 @@
                     @checked(old('remember')) />
                 <label class="form-check-label" for="login_remember">{{ __('main.company_portal.remember_me') }}</label>
             </div>
+            <a href="{{ route('login.forgot-password') }}" class="login-auth-field-link">
+                {{ __('main.company_portal.forgot_password') }}
+            </a>
         </div>
 
         <div class="d-grid">
