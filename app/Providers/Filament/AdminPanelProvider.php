@@ -123,11 +123,18 @@ class AdminPanelProvider extends PanelProvider
                 ],
             )
             ->renderHook(
-                PanelsRenderHook::HEAD_END,
+                PanelsRenderHook::HEAD_START,
                 fn (): string => <<<'HTML'
                     <script>
-                        document.documentElement.classList.remove('dark');
-                        document.documentElement.style.colorScheme = 'light';
+                        (function () {
+                            try {
+                                window.__mybeeThemeBeforeRegister = localStorage.getItem('theme');
+                                localStorage.setItem('theme', 'light');
+                            } catch (e) {}
+
+                            document.documentElement.classList.remove('dark');
+                            document.documentElement.style.colorScheme = 'light';
+                        })();
                     </script>
                 HTML,
                 scopes: [
@@ -139,53 +146,15 @@ class AdminPanelProvider extends PanelProvider
                 fn (): string => <<<'HTML'
                     <script>
                         (function () {
-                            if (window.__mybeeRegisterLight) {
-                                return;
-                            }
+                            try {
+                                var previous = window.__mybeeThemeBeforeRegister;
 
-                            window.__mybeeRegisterLight = true;
-
-                            var root = document.documentElement;
-
-                            var sync = function () {
-                                var lock = document.querySelector('[data-mybee-light-only]');
-
-                                if (lock) {
-                                    root.classList.remove('dark');
-                                    root.style.colorScheme = 'light';
-
-                                    if (window.Alpine && typeof window.Alpine.store === 'function') {
-                                        try {
-                                            if (window.Alpine.store('theme') !== 'light') {
-                                                window.Alpine.store('theme', 'light');
-                                            }
-                                        } catch (e) {}
-                                    }
-
-                                    return;
+                                if (previous === null || typeof previous === 'undefined') {
+                                    localStorage.removeItem('theme');
+                                } else {
+                                    localStorage.setItem('theme', previous);
                                 }
-
-                                var saved = localStorage.getItem('theme') || 'system';
-                                var dark = saved === 'dark' || (saved === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-
-                                root.classList.toggle('dark', dark);
-                                root.style.colorScheme = dark ? 'dark' : '';
-
-                                if (window.Alpine && typeof window.Alpine.store === 'function') {
-                                    try {
-                                        var next = dark ? 'dark' : 'light';
-
-                                        if (window.Alpine.store('theme') !== next) {
-                                            window.Alpine.store('theme', next);
-                                        }
-                                    } catch (e) {}
-                                }
-                            };
-
-                            sync();
-                            document.addEventListener('alpine:initialized', sync);
-                            document.addEventListener('livewire:navigated', sync);
-                            new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['class'] });
+                            } catch (e) {}
                         })();
                     </script>
                 HTML,

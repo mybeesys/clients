@@ -1,5 +1,5 @@
 <x-filament-panels::page.simple>
-    <div class="mybee-auth-topbar" data-mybee-light-only>
+    <div class="mybee-auth-topbar">
         <div class="mybee-auth-topbar__start">
             <img
                 class="mybee-auth-topbar__logo"
